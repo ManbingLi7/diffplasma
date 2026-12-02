@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "diffplasma"
+version = "0.1.0"
+description = "Differentiable plasma equilibrium and transport solvers in JAX, with equilibrium reconstruction, uncertainty quantification and learned transport closures."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Manbing Li" }]
+dependencies = [
+    "jax>=0.4.30",
+    "equinox>=0.11",
+    "diffrax>=0.6",
+    "optax>=0.2",
+    "numpy",
+    "scipy",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["diffplasma"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

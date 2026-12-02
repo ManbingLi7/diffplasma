@@ -1,0 +1,16 @@
+{
+  "train_time_s": 1312.4051868915558,
+  "final_loss_ude": 1.5334012368697063,
+  "final_loss_baseline": 88.92757810258912,
+  "test": {
+    "P=2.0": {
+      "max_rel_err_ude": 0.2153303523717988,
+      "max_rel_err_baseline": 1.2023467587373875
+    },
+    "P=4.0": {
+      "max_rel_err_ude": 0.6521176922302934,
+      "max_rel_err_baseline": 2.4275351623045593
+    }
+  },
+  "closure_rel_err_in_range": 0.3759158069226067
+}
