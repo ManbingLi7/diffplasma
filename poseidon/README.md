@@ -16,40 +16,29 @@ The pipeline was tested end to end on CPU with a small untrained network: data g
 
 ## Step by step on Baobab
 
-### 1. Log in and get the code
+### 1. Copy the project to Baobab and log in
 
 ```bash
+# on your Mac
+rsync -av --exclude '__pycache__' diffplasma lima@login1.baobab.hpc.unige.ch:~/
 ssh lima@login1.baobab.hpc.unige.ch
-git clone https://github.com/ManbingLi7/diffplasma.git ~/diffplasma      # or scp the zip
-git clone https://github.com/camlab-ethz/poseidon.git ~/poseidon
-cd ~/diffplasma && mkdir -p logs data models runs
 ```
 
-### 2. Create the Python environment (once)
+### 2. One-time setup (login node, about 10–15 minutes)
 
 ```bash
-# Miniforge in your home directory (skip if you already have conda)
-curl -L -O https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh
-bash Miniforge3-Linux-x86_64.sh -b -p ~/miniforge3
-source ~/miniforge3/bin/activate
-
-conda create -y -n poseidon python=3.11
-conda activate poseidon
-pip install torch "transformers==4.49.0" accelerate h5py matplotlib huggingface_hub
-pip install -e ~/poseidon --no-deps     # Poseidon's code without its old version pins
-pip install -e ~/diffplasma             # JAX solver used to generate the data
+bash ~/diffplasma/poseidon/setup_baobab.sh
 ```
 
-Tested here with torch 2.15 and transformers 4.49. Poseidon's own pins (torch 2.0.1, transformers 4.29.2) are not needed.
+It installs Miniforge if conda is missing, creates the `poseidon` environment (Python 3.11), clones CAMLab's code into `~/camlab-poseidon`, installs the packages and downloads Poseidon-T into `~/diffplasma/models/`. Steps already done are skipped, so it is safe to re-run. It ends with `setup ok`.
 
-### 3. Download Poseidon-T on the login node
-
-Compute nodes often have no internet, so download first:
+### 3. In every new terminal
 
 ```bash
-python -c "from huggingface_hub import snapshot_download; snapshot_download('camlab-ethz/Poseidon-T', local_dir='models/Poseidon-T')"
-ls models/Poseidon-T        # expect config.json and the weight file
+source ~/diffplasma/poseidon/env.sh
 ```
+
+This activates the environment and moves into the project. The Slurm scripts do it themselves.
 
 ### 4. Check the partition names
 
@@ -71,7 +60,7 @@ tail logs/gs-data-*.out         # should end with "wrote data/gs128.h5"
 
 ```bash
 srun --partition=shared-gpu --gpus=1 --time=00:15:00 --mem=16G --pty bash
-source ~/miniforge3/bin/activate poseidon && cd ~/diffplasma
+source ~/diffplasma/poseidon/env.sh
 python poseidon/finetune.py --data data/gs128.h5 --model models/Poseidon-T \
     --mode pretrained --n-train 32 --steps 200 --eval-every 50 --out runs/test
 exit
@@ -105,7 +94,7 @@ This prints a table of test and unseen-physics errors and saves a plot of error 
 | Download fails on a compute node | Do step 3 on the login node |
 | `CUDA out of memory` | Add `--batch 8` |
 | Job stays pending | Try another GPU partition from `sinfo`, or lower `--time` |
-| `ModuleNotFoundError: scOT` | Re-run `pip install -e ~/poseidon --no-deps` inside the `poseidon` environment |
+| `ModuleNotFoundError: scOT` | Re-run `bash ~/diffplasma/poseidon/setup_baobab.sh` |
 
 ## What to look for
 

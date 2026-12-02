@@ -14,8 +14,7 @@ NTRAIN=(32 128 512 32 128 512)
 MODE=${MODES[$SLURM_ARRAY_TASK_ID]}
 N=${NTRAIN[$SLURM_ARRAY_TASK_ID]}
 
-source ~/miniforge3/bin/activate poseidon
-cd ~/diffplasma
+source ~/diffplasma/poseidon/env.sh
 nvidia-smi --query-gpu=name,memory.total --format=csv
 python poseidon/finetune.py --data data/gs128.h5 --model models/Poseidon-T \
     --mode "$MODE" --n-train "$N" --steps 5000 --out "runs/${MODE}_${N}"

@@ -94,7 +94,12 @@ def main():
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     torch.manual_seed(args.seed)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    if torch.cuda.is_available():
+        device = "cuda"                                   # NVIDIA GPU (e.g. Baobab)
+    elif torch.backends.mps.is_available():
+        device = "mps"                                    # Apple-silicon GPU (Mac)
+    else:
+        device = "cpu"
 
     with h5py.File(args.data, "r") as f:
         my, sy = float(f.attrs["mean_solution"]), float(f.attrs["std_solution"])
