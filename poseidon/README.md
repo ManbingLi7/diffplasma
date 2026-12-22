@@ -86,6 +86,38 @@ This prints a table of test and unseen-physics errors and saves a plot of error 
 
 ---
 
+## Stage A: time-dependent task in (R, Z, t)
+
+**Question:** the equilibrium task above is one linear solve. Does pretraining help more on a nonlinear, time-dependent problem, which is what Poseidon was pretrained on?
+
+**Task:** resistive diffusion of the poloidal flux, ∂ψ/∂t = (η/μ0)[Δ*ψ + μ0 R j_ni], starting from a Grad–Shafranov equilibrium. The resistivity is Spitzer-like and follows the evolving flux surfaces, so the cold edge diffuses 6–30× faster than the core and the problem is nonlinear. The solver is `diffplasma/diffusion.py` (second order in time, tested in `tests/test_diffusion.py`).
+
+The network sees two channels, [ψ, log η], at time t_i plus a lead time, and predicts both at t_j. Training uses all pairs i ≤ j of each 9-snapshot trajectory.
+
+| Split | Trajectories | What it is |
+|---|---|---|
+| train | 512 (use 32, 128 or 512 of them) | random profile (β, α, γ, I_p) and random resistivity (core value, edge/core ratio, exponent) |
+| val / test | 64 / 128 | same distribution as train |
+| ood_ic | 128 | unseen **initial state**: an edge current (10–20 % of I_p), same dynamics. Visible in the input. |
+| ood_drive | 128 | unseen **physics**: a non-inductive current drive (15–35 % of I_p). Absent from training and invisible in the input, so no model can predict it. It is there to test whether an uncertainty estimate notices. |
+
+Run it after steps 1–4 above:
+
+```bash
+sbatch poseidon/make_data_time.sbatch        # CPU, writes data/gsdiff128.h5 (about 2.3 GB)
+sbatch poseidon/finetune_time.sbatch         # GPU array: {pretrained, scratch} x {32, 128, 512}, seed 0
+sbatch --export=ALL,SEED=1 poseidon/finetune_time.sbatch     # one more seed (repeat for 2, 3, ...)
+python poseidon/summarize_time.py --runs runs_time --out runs_time/summary.png
+```
+
+Do the quick GPU test of step 6 first, with `finetune_time.py` and `--data data/gsdiff128.h5`.
+
+Each run reports, per split, the relative L1 error of ψ at the final time for (i) one direct call t_0 → t_end, (ii) an 8-step autoregressive rollout, and (iii) persistence (ψ unchanged), which sets the scale: the flux changes by order 100 % over a trajectory.
+
+Tested on CPU end to end with a small untrained network (data generation, training, evaluation, summary). **Not** tested: the real Poseidon weights with two channels, and GPU run time.
+
+---
+
 ## Troubleshooting
 
 | Problem | Fix |
